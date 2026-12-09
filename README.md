@@ -9,6 +9,7 @@
 | 2023 | Python | 1, 2, 7, 8 | 3, 4, 5, 6 |
 | 2024 | Python | 1–15, 17, 18 | 16, 19, 21 |
 | 2025 | C++ | 1–6, 9 | 7, 8, 10 |
+| 2026 | Rust | – | 1 |
 
 ## Make day script
 `make_day` creates `<year>/day<day>/`, fetches your input with curl into `input.txt` (needs your session cookie in `~/.aoc_session`, since every user gets a different input), creates an empty `input_small.txt` for the example input, and writes `part1`/`part2` from a C++ or Rust template (existing files are never overwritten). It then commits, pushes and opens part 1 in `$EDITOR` (nvim if unset).
