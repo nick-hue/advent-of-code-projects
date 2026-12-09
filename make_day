@@ -73,7 +73,19 @@ else
   rm -f "$dir_name/input.txt"  # Remove the empty input file
 fi
 
-touch "$dir_name/input_small.txt"
+# Example input: the first <pre><code> block on the puzzle page (AoC puts the
+# example there). Only fills input_small.txt when it's empty.
+# ponytail: first-code-block heuristic; paste by hand if a puzzle shows something else first
+if [ ! -s "$dir_name/input_small.txt" ]; then
+  curl -sf -H "Cookie: session=$(cat $cookie_file)" "https://adventofcode.com/$year/day/$day" \
+    | python3 -I -c 'import sys,re,html; m=re.search(r"<pre><code>(.*?)</code></pre>", sys.stdin.read(), re.S); m and sys.stdout.write(html.unescape(re.sub(r"<[^>]+>","",m.group(1))))' \
+    > "$dir_name/input_small.txt"
+  if [ -s "$dir_name/input_small.txt" ]; then
+    echo "Example input saved to '$dir_name/input_small.txt'."
+  else
+    echo "No example found on the puzzle page; fill '$dir_name/input_small.txt' by hand."
+  fi
+fi
 for part in part1 part2; do
   # never overwrite a solution when re-running for the same day
   [ -e "$dir_name/$part.$ext" ] || echo "$template" > "$dir_name/$part.$ext"

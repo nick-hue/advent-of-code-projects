@@ -12,7 +12,7 @@
 | 2026 | Rust | – | 1 |
 
 ## Make day script
-`make_day` creates `<year>/day<day>/`, fetches your input with curl into `input.txt` (needs your session cookie in `~/.aoc_session`, since every user gets a different input), creates an empty `input_small.txt` for the example input, and writes `part1`/`part2` from a C++ or Rust template (existing files are never overwritten). It then commits, pushes and opens part 1 in `$EDITOR` (nvim if unset).
+`make_day` creates `<year>/day<day>/`, fetches your input with curl into `input.txt` (needs your session cookie in `~/.aoc_session`, since every user gets a different input), saves the example from the puzzle page into `input_small.txt` (the first code block on the page; skipped if the file already has text), and writes `part1`/`part2` from a C++ or Rust template (existing files are never overwritten). It then commits, pushes and opens part 1 in `$EDITOR` (nvim if unset).
 
 Source it so the `cd` into the new directory sticks. The language defaults to `cpp`:
 
