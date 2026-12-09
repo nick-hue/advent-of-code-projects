@@ -69,11 +69,39 @@ vector<Line> GetPartLines(vector<vector<string>>& split_lines){
         // printf("\n");
         part.current_diagram = string (part.light_diagram.size(), '.');
         part.current_diagram[0] = '['; part.current_diagram[part.current_diagram.size()-1] = ']';
-        printf("size %d\n", part.light_diagram.size());
+        // printf("size %ld\n", part.light_diagram.size());
         part_lines.emplace_back(part);
     }
     return part_lines;
 }
+
+string ApplyWir(string& str, vector<int> wir){
+    for (auto& w : wir){
+        switchBit(str, w);
+    }
+    return str;
+}
+
+int simulateCheck(int counter, Line part, vector<vector<int>>& wirings){
+    if (part.current_diagram == part.light_diagram) { return counter; }
+    printf("For counter %d\n", counter);
+    printf("size %ld\n", wirings.size());
+    printLine(part);
+    for (auto& wir : wirings){
+        printf("wir before : %s", part.current_diagram.c_str());
+        ApplyWir(part.current_diagram, wir);
+        printf("wir after  : %s", part.current_diagram.c_str());
+        // remove current wir 
+        vector<vector<int>> tmp_wir;
+        copy(wirings.begin(), wirings.end(), tmp_wir.begin());
+
+        tmp_wir.erase(std::remove(tmp_wir.begin(), tmp_wir.end(), wir), tmp_wir.end());
+        return simulateCheck(counter + 1, part, tmp_wir);
+    }
+    // return -1;
+    return -1;
+}
+
 
 int main() {
     auto lines = readInput("input_small.txt");
@@ -84,15 +112,23 @@ int main() {
 
     vector<Line> part_lines = GetPartLines(split_lines);
     
-    for (auto& l : part_lines){ printLine(l); }
+    vector<vector<int>> parts_times;
+    for (auto& l : part_lines){ 
+        // printLine(l); 
+        printf("For part with starting : %s\n", l.light_diagram.c_str());
+        int counter = simulateCheck(0, l, l.wirings_list);
+        printf("counter : %d\n", counter);
+    }
 
-    string tetst = "#.##.";
-    printf("%s\n", tetst.c_str());
-    switchBit(tetst, 1);
-    printf("%s\n", tetst.c_str());
+    // string tetst = "#.##.";
+    // printf("%s\n", tetst.c_str());
+    // switchBit(tetst, 1);
+    // printf("%s\n", tetst.c_str());
 
-    printf("%s\n", part_lines[0].current_diagram.c_str());
-    printf("%d\n", part_lines[0].current_diagram.size());
+    // printf("%s\n", part_lines[0].current_diagram.c_str());
+    // printf("%d\n", part_lines[0].current_diagram.size());
+
+
 
 
     return 0;

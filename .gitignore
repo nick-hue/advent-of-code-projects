@@ -8,3 +8,5 @@ part2
 # Object files
 *.o
 *.obj
+target/
+Cargo.lock

@@ -1,15 +1,25 @@
 # Advent of code projects
 
-## Make day scripts
-The below scripts generate a new directory called "<year_you_want>/day<day_you_want>/", get the input from the advent of code website using curl (cookies needed, since inputs are different for every user), also make a "input_small.txt" file that is to be filled by the user for the example input. 
+## Progress
 
-Finally, it generates a python script for each part of the day with specified boilerplate code specified in the script file. 
-To generate a day for the year **2024** and **day 1**:  
+★★ = both parts, ★ = part 1 only.
 
-For Linux:
+| Year | Language | ★★ | ★ only |
+|------|----------|----|--------|
+| 2023 | Python | 1, 2, 7, 8 | 3, 4, 5, 6 |
+| 2024 | Python | 1–15, 17, 18 | 16, 19, 21 |
+| 2025 | C++ | 1–6, 9 | 7, 8, 10 |
 
-    . ./make_day <year> <day>
-    . ./make_day 2024 1
+## Make day script
+`make_day` creates `<year>/day<day>/`, fetches your input with curl into `input.txt` (needs your session cookie in `~/.aoc_session`, since every user gets a different input), creates an empty `input_small.txt` for the example input, and writes `part1`/`part2` from a C++ or Rust template (existing files are never overwritten). It then commits, pushes and opens part 1 in `$EDITOR` (nvim if unset).
+
+Source it so the `cd` into the new directory sticks. The language defaults to `cpp`:
+
+    . ./make_day <year> <day> [cpp|rust]
+    . ./make_day 2025 1
+    . ./make_day 2026 1 rust
+
+Rust days get a `Cargo.toml` with `part1` and `part2` as two binaries: `cargo run --bin part1`.
 
 For Powershell (not updated yet):
 

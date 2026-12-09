@@ -1,14 +1,16 @@
 #!/bin/zsh
 
-# Check if an argument is supplied
-if [ -z "$1" ]; then
-  echo "Usage: make_day <year> <day>"
-  exit 1
+# Script is sourced (". ./make_day"), so "exit" would close the shell: use return
+usage='Usage: . ./make_day <year> <day> [cpp|rust]  (default: cpp)'
+if [ -z "$1" ] || [ -z "$2" ]; then
+  echo "$usage"
+  return 1
 fi
 
 # Set variables
 year="$1"
 day="$2"
+lang="${3:-cpp}"
 dir_name="$year/day$day"
 url="https://adventofcode.com/$year/day/$day/input"
 cookie_file="$HOME/.aoc_session"
@@ -28,6 +30,26 @@ int main() {
 }
 '
 
+# Rust: part1.rs/part2.rs as two binaries of one Cargo package, run with "cargo run --bin part1"
+rust_template='
+use std::fs;
+
+fn main() {
+    let input = fs::read_to_string("input_small.txt").unwrap();
+    // let input = fs::read_to_string("input.txt").unwrap();
+
+    for line in input.lines() {
+        println!("{line}");
+    }
+}
+'
+
+case "$lang" in
+  cpp) ext=cpp; template="$cpp_template" ;;
+  rust|rs) ext=rs; template="$rust_template" ;;
+  *) echo "Unknown language '$lang'. $usage"; return 1 ;;
+esac
+
 # Create the directory
 mkdir -p "$dir_name"
 echo "Directory '$dir_name' created successfully."
@@ -36,12 +58,12 @@ echo "Directory '$dir_name' created successfully."
 if [ ! -f "$cookie_file" ]; then
   echo "Session cookie file not found at $cookie_file."
   echo "Please create a file named '.aoc_session' in your home directory with your Advent of Code session cookie."
-  exit 1
+  return 1
 fi
 
 # Fetch the input file
 echo "Fetching input file from Advent of Code..."
-curl -s -H "Cookie: session=$(cat $cookie_file)" "$url" -o "$dir_name/input.txt"
+curl -sf -H "Cookie: session=$(cat $cookie_file)" "$url" -o "$dir_name/input.txt"
 
 # Check if the fetch was successful
 if [ $? -eq 0 ] && [ -s "$dir_name/input.txt" ]; then
@@ -52,15 +74,23 @@ else
 fi
 
 touch "$dir_name/input_small.txt"
-echo "$cpp_template" > "$dir_name/part1.cpp"
-echo "$cpp_template" > "$dir_name/part2.cpp"
-echo "Files 'part1.cpp' and 'part2.cpp' created in '$dir_name'."
+for part in part1 part2; do
+  # never overwrite a solution when re-running for the same day
+  [ -e "$dir_name/$part.$ext" ] || echo "$template" > "$dir_name/$part.$ext"
+done
+if [ "$ext" = rs ] && [ ! -e "$dir_name/Cargo.toml" ]; then
+  printf '%s\n' '[package]' "name = \"aoc-$year-day$day\"" 'version = "0.1.0"' 'edition = "2024"' '' \
+    '[[bin]]' 'name = "part1"' 'path = "part1.rs"' '' '[[bin]]' 'name = "part2"' 'path = "part2.rs"' \
+    > "$dir_name/Cargo.toml"
+fi
+echo "Files 'part1.$ext' and 'part2.$ext' ready in '$dir_name'."
 
 echo "Adding files to Git, committing, and pushing..."
-git add "$dir_name/part1.cpp" "$dir_name/part2.cpp"
-git commit -m "Made day $day"
+git add "$dir_name/part1.$ext" "$dir_name/part2.$ext"
+[ "$ext" = rs ] && git add "$dir_name/Cargo.toml"
+git commit -m "Made $year day $day"
 git push
 echo "Git commit and push completed successfully."
 
 cd "$dir_name/"
-code part1.cpp
+${EDITOR:-nvim} "part1.$ext"
