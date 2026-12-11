@@ -22,6 +22,13 @@ Source it so the `cd` into the new directory sticks. The language defaults to `c
 
 Rust days get a `Cargo.toml` with `part1` and `part2` as two binaries: `cargo run --bin part1`.
 
+## Get inputs on another machine
+Inputs are gitignored, so after pulling on another machine run `get_day_input`. It uses the same `~/.aoc_session` cookie and skips days that already have an `input.txt`.
+
+    ./get_day_input              # today
+    ./get_day_input 2026 2
+    ./get_day_input all          # every day folder missing input.txt
+
 For Powershell (not updated yet):
 
     .\make_day_ps.ps1 <day>

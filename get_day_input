@@ -1,27 +1,43 @@
-if [ -z "$1" ] || [ -z "$2" ]; then
-  echo "Usage: make_day <year> <day>"
-  exit 1
-fi
-
-# Set variables
-year="$1"
-day="$2"
-dir_name="$year/day$day"
-url="https://adventofcode.com/$year/day/$day/input"
-
+#!/bin/bash
+# Fetch input.txt (and the example into input_small.txt) for a day. Inputs are
+# gitignored, so run this after pulling on another machine.
+#   ./get_day_input              today (AoC unlocks at midnight US Eastern)
+#   ./get_day_input <year> <day>
+#   ./get_day_input all          every <year>/day<N>/ that has no input.txt yet
+cd "$(dirname "$0")" || exit 1
 cookie_file="$HOME/.aoc_session"
-# get current directory
+[ -f "$cookie_file" ] || { echo "Session cookie not found at $cookie_file"; exit 1; }
+cookie="session=$(cat "$cookie_file")"
 
-echo cockie_file: $cookie_file
+fetch() {
+  local year=$1 day=$2 dir="$1/day$2"
+  mkdir -p "$dir"
+  if [ -s "$dir/input.txt" ]; then
+    echo "$dir/input.txt already there"
+  elif curl -sf -H "Cookie: $cookie" "https://adventofcode.com/$year/day/$day/input" -o "$dir/input.txt" && [ -s "$dir/input.txt" ]; then
+    echo "Saved $dir/input.txt"
+  else
+    echo "Failed to fetch $dir/input.txt (cookie expired, or day not unlocked yet?)"
+    rm -f "$dir/input.txt"
+  fi
+  # ponytail: same first-code-block heuristic as make_day
+  if [ ! -s "$dir/input_small.txt" ]; then
+    curl -sf -H "Cookie: $cookie" "https://adventofcode.com/$year/day/$day" \
+      | python3 -I -c 'import sys,re,html; m=re.search(r"<pre><code>(.*?)</code></pre>", sys.stdin.read(), re.S); m and sys.stdout.write(html.unescape(re.sub(r"<[^>]+>","",m.group(1))))' \
+      > "$dir/input_small.txt"
+    [ -s "$dir/input_small.txt" ] && echo "Saved $dir/input_small.txt" || rm -f "$dir/input_small.txt"
+  fi
+}
 
-# Fetch the input file
-echo "Fetching input file from Advent of Code..."
-curl -s -H "Cookie: session=$(cat $cookie_file)" "$url" -o "$dir_name/input.txt"
-
-# Check if the fetch was successful
-if [ $? -eq 0 ] && [ -s "$dir_name/input.txt" ]; then
-  echo "Input file saved to '$dir_name/input.txt'."
+if [ "$1" = all ]; then
+  for dir in 20*/day*/; do
+    dir=${dir%/}; day=${dir##*/day}
+    [[ $day =~ ^[0-9]+$ ]] && [ ! -s "$dir/input.txt" ] && fetch "${dir%%/*}" "$day"
+  done
+elif [ -n "$1" ] && [ -n "$2" ]; then
+  fetch "$1" "$2"
+elif [ -z "$1" ]; then
+  fetch "$(TZ=America/New_York date +%Y)" "$(TZ=America/New_York date +%-d)"
 else
-  echo "Failed to fetch the input file. Please check your session cookie and the day number."
-  rm -f "$dir_name/input.txt"  # Remove the empty input file
+  echo "Usage: ./get_day_input [all | <year> <day>]"; exit 1
 fi
