@@ -9,7 +9,7 @@ day="$2"
 dir_name="$year/day$day"
 url="https://adventofcode.com/$year/day/$day/input"
 
-cookie_file="$(pwd)/.aoc_session"
+cookie_file="$HOME/.aoc_session"
 # get current directory
 
 echo cockie_file: $cookie_file
