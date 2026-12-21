@@ -80,23 +80,62 @@ pub fn fill_corners(traces: &mut [Trace], width: usize, height: usize) {
     }
 }
 
-pub fn per_trace_sure(trace: Trace, traces: &mut [Trace]) {
-    match traces[i].trace_type {
-        TraceType::Vertical => handle_vertical(&mut traces, i, width),
-        TraceType::Horizontal => handle_horizontal(&mut traces, i, width),
-        TraceType::TopLeft | TraceType::TopRight | TraceType::BotLeft | TraceType::BotRight => {
-            handle_corner(&mut traces, i, width)
+pub fn handle_vertical(trace: &Trace, traces: &mut [Trace], width: usize, height: usize) {
+    for y in trace.y + 1..height {
+        let check_trace = traces[y * width + trace.x];
+
+        if check_trace.trace_type == TraceType::TopLeft || check_trace.symbol == '#' {
+            // F closes with L below it, 7 closes with J
+            let end = if trace.trace_type == TraceType::TopRight {
+                'J'
+            } else {
+                'L'
+            };
+            traces[(y - 1) * width + trace.x] = Trace::from(end, trace.x, y - 1);
+            break; // stop at the first thing below
         }
-        TraceType::Obstruction | TraceType::Damaged => {}
+    }
+}
+pub fn handle_horizontal(trace: &Trace, traces: &mut [Trace], width: usize, height: usize) {
+    for x in trace.x + 1..width {
+        let check_trace = traces[trace.y * width + x];
+
+        if check_trace.trace_type == TraceType::TopLeft || check_trace.symbol == '#' {
+            let end = if trace.trace_type == TraceType::TopRight {
+                'J'
+            } else {
+                'L'
+            };
+            trac
+            traces[trace.y * width + x - 1] = Trace::from('J', x - 1, trace.y);
+            break; // stop at the first thing to the right
+        }
+    }
+}
+
+pub fn per_trace_sure(trace: &Trace, traces: &mut [Trace], width: usize, height: usize) {
+    match trace.trace_type {
+        TraceType::TopLeft => handle_vertical(trace, traces, width, height),
+        TraceType::TopRight => handle_vertical(trace, traces, width, height),
+        TraceType::BotLeft => handle_horizontal(trace, traces, width, height),
+        TraceType::BotRight => handle_horizontal(trace, traces, width, height),
+        _ => panic!("Should not be here, symbol {}", trace.symbol),
     }
 }
 
 pub fn fill_sures(traces: &mut [Trace], width: usize, height: usize) {
     // fill corners
     fill_corners(traces, width, height);
+    println!("after corner fills");
+    display_traces(traces, width);
 
-    for trace in traces.iter().filter(|t| t.symbol != '.') {
-        per_trace_sure(trace, traces);
+    for i in 0..traces.len() {
+        let trace = traces[i]; // copy, so the slice is free to borrow mutably
+        if trace.symbol == '.' || trace.symbol == '#' {
+            continue;
+        }
+        println!("checking {:?}", trace);
+        per_trace_sure(&trace, traces, width, height);
     }
 }
 
@@ -124,6 +163,6 @@ fn main() {
 
     display_traces(&traces, width);
     fill_sures(&mut traces, width, height);
-    println!("after fill");
+    println!("after all fills");
     display_traces(&traces, width);
 }
