@@ -2,10 +2,9 @@ use std::{collections::HashMap, fs};
 
 #[derive(Debug)]
 pub enum DirectionType {
-    At(i64, i64),
-    From(i64, i64, String),
-    Between(String, String),
-    Unknown,
+    At(String, i64, i64),
+    From(String, i64, i64, String),
+    Between(String, String, String),
 }
 
 fn parse_xy(s: &str) -> (i64, i64) {
@@ -16,16 +15,19 @@ fn parse_xy(s: &str) -> (i64, i64) {
 impl DirectionType {
     pub fn from(input: &str) -> DirectionType {
         let words: Vec<&str> = input.split_whitespace().collect();
+        //println!("{:?}", words);
         match words.as_slice() {
-            [dxy, "from", other] => {
+            [origin, "is", dxy, "from", other] => {
                 let (x, y) = parse_xy(dxy);
-                DirectionType::From(x, y, other.to_string())
+                DirectionType::From(origin.to_string(), x, y, other.to_string())
             }
-            ["at", pos] => {
+            [origin, "is", "at", pos] => {
                 let (x, y) = parse_xy(pos);
-                DirectionType::At(x, y)
+                DirectionType::At(origin.to_string(), x, y)
             }
-            ["between", a, "and", b] => DirectionType::Between(a.to_string(), b.to_string()),
+            [origin, "is", "between", a, "and", b] => {
+                DirectionType::Between(origin.to_string(), a.to_string(), b.to_string())
+            }
             _ => {
                 panic!("should not be here: {input}");
             }
@@ -33,49 +35,64 @@ impl DirectionType {
     }
 }
 
-pub fn make_map_from(line: &str) -> (String, DirectionType) {
-    let direction_input = line.split_once(" is ");
-
-    let location_id: String = direction_input.unwrap().0.parse().unwrap();
-    let rest: String = direction_input.unwrap().1.parse().unwrap();
-
-    let dir_type = DirectionType::from(&rest);
-
-    (location_id, dir_type)
+pub fn handle_from(origin_pos: (i64, i64), other_pos: (i64, i64)) -> Option<(i64, i64)> {
+    Some((origin_pos.0 + other_pos.0, origin_pos.1 + other_pos.1))
+}
+pub fn handle_between(origin_pos: (i64, i64), other_pos: (i64, i64)) -> Option<(i64, i64)> {
+    Some((
+        (origin_pos.0 + other_pos.0) / 2,
+        (origin_pos.1 + other_pos.1) / 2,
+    ))
 }
 
-// recurse back when having fount an at input
-
-fn main() {
-    let input = fs::read_to_string("input_small.txt").unwrap();
-    // let input = fs::read_to_string("input.txt").unwrap();
-
-    let mut locations = HashMap::<String, Vec<DirectionType>>::new();
-
-    for line in input.lines() {
-        let (id, dir) = make_map_from(line);
-        locations.entry(id).or_default().push(dir);
+pub fn process(
+    name: &str,
+    dirs: &[DirectionType],
+    found: &mut HashMap<String, (i64, i64)>,
+) -> Option<(i64, i64)> {
+    if let Some(&pos) = found.get(name) {
+        return Some(pos);
     }
 
-    for (k, v) in locations {
-        println!("{k} -> {:?}", v);
-    }
-
-    let word = "SHOVEL";
-    for (id, dirs) in &locations {
-        for dir in dirs {
-            match dir {
-                DirectionType::At(x, y) => handle_at(id, *x, *y),
-                DirectionType::From(dx, dy, other) => handle_from(id, *dx, *dy, other),
-                DirectionType::Between(a, b) => handle_between(id, a, b),
-                DirectionType::Unknown => {}
+    for dir in dirs {
+        let pos = match dir {
+            DirectionType::At(n, x, y) if n == name => Some((*x, *y)),
+            DirectionType::From(n, x, y, other_n) if n == name => {
+                if let Some(other_pos) = process(other_n, dirs, found) {
+                    handle_from((*x, *y), other_pos)
+                } else {
+                    None
+                }
             }
+            DirectionType::Between(n, name_a, name_b) if n == name => {
+                let pos_a = process(name_a, dirs, found);
+                let pos_b = process(name_b, dirs, found);
+                if let (Some(a), Some(b)) = (pos_a, pos_b) {
+                    handle_between(a, b)
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        };
+        if let Some(pos) = pos {
+            found.insert(name.to_string(), pos);
+            return Some(pos);
         }
     }
+
+    None
 }
 
-pub fn handle_at(id: &str, x: i64, y: i64) {}
+fn main() {
+    //let input = fs::read_to_string("input_small.txt").unwrap();
+    let input = fs::read_to_string("input.txt").unwrap();
 
-pub fn handle_from(id: &str, dx: i64, dy: i64, other: &str) {}
+    let start = "SHOVEL";
 
-pub fn handle_between(id: &str, a: &str, b: &str) {}
+    let directions: Vec<DirectionType> = input.lines().map(DirectionType::from).collect();
+    let mut found = HashMap::new();
+    let result = process(start, &directions, &mut found);
+
+    println!("Result pos for shovel : {:?}", result);
+}
